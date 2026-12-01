@@ -2,9 +2,39 @@
 
 A preliminary mechanistic-interpretability study of JevK5 v0.3, an open decision-tuned model based on Qwen3.5-4B, and its base-model comparison. We measure performance on synthetic transitive questions with one to six linked facts, then use activation patching to test whether selected internal states causally move answers between matched prompts.
 
-## Completed follow-ups
+## Part II: retrofitting a test-time loop (December 2026)
 
-The [Part I article](https://msaadasad.com/writing/looped-system-1-models) brings the completed behavioral and patching experiments together. Recurrence is the question for Part II; no recurrent model has been evaluated here.
+We add a LoRA loop to JevK5 over blocks 9 to 12, which form exactly one Gated DeltaNet / attention hybrid unit. A per-channel gate starts at zero, so the retrofitted model starts out identical to JevK5. Every model is trained only on 1 to 3 hop questions and tested on 4 to 6 hops. Claims were fixed before each held-out test was opened. All results are on one model and one synthetic task family.
+
+**The arms:**
+- **S1:** a one-pass LoRA fine-tune.
+- **S1R64:** S1 with four times the adapter parameters.
+- **RT:** the shared looped adapter.
+- **UG4:** four separate per-pass adapters.
+- **UP4:** four smaller per-pass adapters, with the same parameter count as RT.
+
+**Results on held-out tests, 4 to 6 hops:**
+
+| Comparison | Final test 1 (3 seeds, 99%) | Final test 2 (5 seeds, 99.3%) |
+|---|---:|---:|
+| Shared loop, 4 passes, minus one-pass fine-tune | +5.0 [+2.4, +7.7] | +5.8 [+3.4, +8.0] |
+| Shared loop, 8 passes, minus 4 passes | +3.8 [+2.3, +5.3] | +4.4 [+3.0, +5.8] |
+| Four separate per-pass adapters (UG4) minus one-pass | +9.7 [+7.1, +12.3] | +8.7 [+6.3, +10.9] |
+| UG4 minus a one-pass adapter with the same parameters (S1R64) | | +8.5 [+6.2, +10.8] |
+| Shared loop, 8 passes, minus S1R64 (4x its parameters) | | +10.0 [+7.3, +12.5] |
+
+- **Extra capacity alone does nothing.** S1R64 scores the same as S1. The gains come from extra depth at test time.
+- **The gain survives dense distractors with no shortcut cue:** +9.0 pp on a held-out test.
+- **Extra loops have a limited useful range.** Accuracy peaks near twice the trained number of passes and collapses at 16.
+- **The loop has to line up with a hybrid unit.** A loop that straddles two units loses 4 to 6 pp.
+- **Reach is limited.** On longer chains, the gain stops at about two hops beyond training.
+- **Probing.** Deeper questions settle after more loops. The answer becomes linearly readable at layer 16 in every model. We found no linear chain-position code.
+
+Full summary: [reports/loop-pilot/PAPER-RESULTS.md](reports/loop-pilot/PAPER-RESULTS.md). Per-experiment reports are under [reports/loop-pilot/](reports/loop-pilot/). The code is `src/jevprobe/looped.py`, `loop_training.py` and `loop_runtime.py`, plus `scripts/train_loop.py`, `scripts/evaluate_loop.py` and the report scripts.
+
+## Part I: completed follow-ups
+
+The [Part I article](https://msaadasad.com/writing/looped-system-1-models) brings the completed behavioral and patching experiments together. Part II, the looped retrofit below, builds on them.
 
 - **Depth by context:** 9,600 evaluations, spanning depths 1 to 4 and 0/4/12/24 off-path premises in both checkpoints. Both models score 100% on clean one-hop lookup, versus 75% for JevK5 and 74% for Qwen with 24 off-path facts. Clean deeper chains expose an endpoint-role shortcut, so high reduced-context accuracy is not proof of multi-hop composition. [Report, paired contrasts and shortcut audit](reports/context-factorial/REPORT.md).
 - **All 32 layers:** 48,640 primary patches across both checkpoints, five position groups where applicable, and a fresh 40-pair-per-depth cohort. Layer 12 gives the largest mean question-name effect at one and two hops in both models. At two hops the source-answer logit-margin changes are +0.825 for JevK5 and +0.328 for Qwen. These locate answer-sensitive states; they do not identify the composition mechanism. [Methods, effects and controls](reports/2026-10-18-all-layer-patching.md).
@@ -38,7 +68,7 @@ Run data, datasets, activations, model weights, and local environment files are 
 
 ## Scope
 
-Results cover these model revisions and one synthetic task family. They do not establish what closed Jev models do internally, prove a symbolic intermediate representation, or support claims about recurrence.
+Results cover these model revisions and one synthetic task family. They do not establish what closed Jev models do internally, prove a symbolic intermediate representation, or support claims about recurrence beyond the looped retrofit reported above.
 
 ## Reproducing the follow-ups
 
