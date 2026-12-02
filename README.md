@@ -4,7 +4,7 @@ A preliminary mechanistic-interpretability study of JevK5 v0.3, an open decision
 
 ## Part II: retrofitting a test-time loop (December 2026)
 
-We add a LoRA loop to JevK5 over blocks 9 to 12, which form exactly one Gated DeltaNet / attention hybrid unit. A per-channel gate starts at zero, so the retrofitted model starts out identical to JevK5. Every model is trained only on 1 to 3 hop questions and tested on 4 to 6 hops. Claims were fixed before each held-out test was opened. The main study is on JevK5 (4B); the recipe is then repeated unchanged on JevK5-2B, JevK5-9B and the untuned base Qwen3.5-4B. All results are on one synthetic task family.
+We add a LoRA loop to JevK5 over blocks 9 to 12, which form exactly one Gated DeltaNet / attention hybrid unit. A per-channel gate starts at zero, so the retrofitted model starts out identical to JevK5. Every model is trained only on 1 to 3 hop questions and tested on 4 to 6 hops. Claims were fixed before each held-out test was opened. The main study is on JevK5 (4B); the recipe is then repeated unchanged on JevK5-2B, JevK5-9B and the untuned base Qwen3.5-4B. A second task family, multi-hop deduction, repeats the main claims on JevK5 (4B).
 
 **The arms:**
 - **S1:** a one-pass LoRA fine-tune.
@@ -41,11 +41,25 @@ We add a LoRA loop to JevK5 over blocks 9 to 12, which form exactly one Gated De
 - **The shared loop and the extra-passes gain replicate at every size.** UG4 does not help at 2B, where it underfits even the training depths. The 9B one-pass baseline is no better than the 4B's, so size alone does not solve the deeper questions.
 - **The gain does not come from JevK5's reasoning training.** On the untuned base Qwen3.5-4B (dev split) the loop gains +6.3 pp against +5.3 on JevK5; the difference, +1.0 [-2.4, +4.4], is not detectable.
 
+**Second task family: multi-hop deduction (JevK5 4B, held-out test, 4 to 6 hops, 3 seeds, 98.33%):**
+
+ProntoQA-style rule chains with a conflicting property on a second chain, trained on 1 to 3 hops and tested on 4 to 6 hops with unseen vocabulary.
+
+| Comparison | Pooled (pp) |
+|---|---:|
+| Shared loop, 4 passes, minus one-pass fine-tune | +10.9 [+8.6, +13.3] |
+| UG4 minus one-pass | +11.1 [+8.8, +13.5] |
+| Shared loop, 8 passes, minus 4 passes | +4.9 [+3.6, +6.3] |
+
+- **All three pre-registered claims hold on the second task.** Accuracy at 4 to 6 hops: one-pass 69.1%, shared loop 80.0% at 4 passes and 85.0% at 8.
+- **Placement within the network matters less than alignment (dev, one seed).** Looping blocks 5 to 8 or 13 to 16 instead of 9 to 12 makes no detectable difference.
+- **The answer is written after the loop region (dev, one seed).** After one-pass fine-tuning it becomes linearly readable at block 18 on deduction and block 16 on comparison; in the untrained model it is never readable.
+
 **Negative and limiting results:**
 - **Longer chains, held-out:** on 48-entity chains the 8-pass loop minus one-pass is +3.8 [-0.4, +8.2] at 4 to 6 hops (pre-registered, not confirmed) and near chance for every model at 7 to 12 hops.
 - **General ability (JevBench public items):** fine-tuning on the task costs 3 to 5 points overall, but every loop model is at or above the one-pass fine-tune, so the cost comes from the fine-tuning, not the loop.
 
-Full summary: [reports/loop-pilot/PAPER-RESULTS.md](reports/loop-pilot/PAPER-RESULTS.md). Per-experiment reports are under [reports/loop-pilot/](reports/loop-pilot/). The code is `src/jevprobe/looped.py`, `loop_training.py` and `loop_runtime.py`, plus `scripts/train_loop.py`, `scripts/evaluate_loop.py`, the report scripts, and the pod scripts `scripts/run_loop_scale.sh` and `scripts/run_loop_base.sh`.
+Full summary: [reports/loop-pilot/PAPER-RESULTS.md](reports/loop-pilot/PAPER-RESULTS.md). Per-experiment reports are under [reports/loop-pilot/](reports/loop-pilot/). The code is `src/jevprobe/looped.py`, `loop_training.py` and `loop_runtime.py`, plus `scripts/train_loop.py`, `scripts/evaluate_loop.py`, the report scripts, and the pod scripts `scripts/run_loop_scale.sh`, `scripts/run_loop_base.sh` and `scripts/run_loop_task.sh`. The deduction generator is `src/jevprobe/data/deduction.py`.
 
 ## Part I: completed follow-ups
 
@@ -83,7 +97,7 @@ Run data, datasets, activations, model weights, and local environment files are 
 
 ## Scope
 
-Results cover these model revisions and one synthetic task family. They do not establish what closed Jev models do internally, prove a symbolic intermediate representation, or support claims about recurrence beyond the looped retrofit reported above.
+Results cover these model revisions and two synthetic task families (transitive comparison and multi-hop deduction). They do not establish what closed Jev models do internally, prove a symbolic intermediate representation, or support claims about recurrence beyond the looped retrofit reported above.
 
 ## Reproducing the follow-ups
 

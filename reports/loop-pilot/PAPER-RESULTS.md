@@ -1,4 +1,4 @@
-# Paper results summary (JevK5 loop retrofit, 2B to 9B)
+# Paper results summary (JevK5 loop retrofit, 2B to 9B, two task families)
 
 *Compiled 2026-12-01, updated 2026-12-02. Measured results only, with their status. Source reports are linked; the full log is `docs/PROGRESS.md`.*
 
@@ -117,6 +117,26 @@ The same recipe on the untuned base model, on the identical questions and batch 
 
 JevK5's reasoning training raises the starting level (S1 63.2% against 59.0%) but not the size of the loop gain. A learning-rate check on Qwen also selected 3e-4 for every arm. Report: `base-qwen/`.
 
+## Second task family: multi-hop deduction (pre-registered, held-out final split)
+
+ProntoQA-style rule chains ("Every X is a Y", "Every Y is not P"), with property P attached to both of two category chains with opposite polarity, so the answer needs the correct chain followed for d hops. Same model (JevK5 4B), recipe, arms and region (blocks 9 to 12); trained on depths 1 to 3, tested on depths 4 to 6 with unseen vocabulary. Learning rates picked on one seed: 3e-4 for every arm. Three seeds, 98.33% intervals (Bonferroni over three claims).
+
+| Claim | Pooled (pp) [98.33%] | Per seed | Verdict |
+|---|---:|---|---|
+| D1 RT K=4 minus S1 | +10.9 [+8.6, +13.3] | +4.3, +17.6, +10.8 | X better |
+| D2 UG4 minus S1 | +11.1 [+8.8, +13.5] | +11.9, +18.6, +3.0 | X better |
+| D3 RT K=8 minus RT K=4 | +4.9 [+3.6, +6.3] | +5.1, +2.1, +7.6 | X better |
+
+| Accuracy (%) | B0 | S1 | RT K=4 | RT K=8 | UG4 |
+|---|---:|---:|---:|---:|---:|
+| Depths 1 to 3 | 53.6 | 97.5 | 99.2 | 99.6 | 99.2 |
+| Depths 4 to 6 | 49.4 | 69.1 | 80.0 | 85.0 | 80.3 |
+
+- The pre-registered generalization rule (D1 and D3 both X better) is met. The loop gain is larger here than on the comparison task.
+- **Loop placement (dev, secondary, one seed):** looping blocks 5 to 8 or 13 to 16 instead of 9 to 12 shows no detectable difference (-1.2 [-4.5, +2.0] and -2.7 [-5.7, +0.3], 95%). With the alignment result above, any single aligned hybrid unit appears to work.
+- **Answer readout (dev, secondary, one seed):** the untrained model never makes the answer linearly readable; after one-pass fine-tuning it appears at block 18 (deduction) and block 16 (comparison), after the loop region in both.
+- Report: `deduction/`.
+
 ## Negative and limiting results
 
 - **Longer chains, held-out (pre-registered, 3 seeds, 97.5%):** on 48-entity chains, RT K=8 minus S1 is +3.8 [-0.4, +8.2] at depths 4 to 6 (positive on every seed, but not confirmed) and -2.2 [-5.2, +0.8] at depths 7 to 12, where every arm is near chance. Report: `long-chains-final/`.
@@ -124,4 +144,5 @@ JevK5's reasoning training raises the starting level (S1 63.2% against 59.0%) bu
 
 ## Not done
 
-- A second task family (not run, by decision on 2026-12-02).
+- Loop placement and the readout were checked on one seed on dev only.
+- The deduction task was run on the 4B only (not at 2B or 9B, and not on base Qwen).

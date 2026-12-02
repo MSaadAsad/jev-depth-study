@@ -15,10 +15,11 @@ from torch.utils.checkpoint import checkpoint
 from jevprobe.hooks import find_text_decoder
 
 _BANK = ContextVar('loop_adapter_bank', default=0)
-REGIONS = {'L1': (12, 12), 'L4': (9, 12), 'X4': (11, 14)}
+REGIONS = {'L1': (12, 12), 'L4': (9, 12), 'X4': (11, 14), 'H2': (5, 8), 'H4': (13, 16)}
 _LIN, _FULL = 'linear_attention', 'full_attention'
 # One-based inclusive blocks. L4 is exactly one hybrid unit; X4 has the same block counts but straddles two.
-REGION_LAYER_TYPES = {'L1': [_FULL], 'L4': [_LIN, _LIN, _LIN, _FULL], 'X4': [_LIN, _FULL, _LIN, _LIN]}
+REGION_LAYER_TYPES = {'L1': [_FULL], 'L4': [_LIN, _LIN, _LIN, _FULL], 'X4': [_LIN, _FULL, _LIN, _LIN],
+                     'H2': [_LIN, _LIN, _LIN, _FULL], 'H4': [_LIN, _LIN, _LIN, _FULL]}
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ class LoopConfig:
 
     def __post_init__(self):
         if self.region not in REGIONS:
-            raise ValueError('region must be L1, L4 or X4')
+            raise ValueError('region must be L1, L4, X4, H2 or H4')
         if self.applications < 1 or self.rank < 0 or self.alpha <= 0 or not math.isfinite(self.alpha):
             raise ValueError('invalid application count, rank or alpha')
         if self.independent and self.applications < 2:

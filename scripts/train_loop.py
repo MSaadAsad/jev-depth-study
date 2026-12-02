@@ -19,7 +19,7 @@ def main(argv=None):
     p.add_argument('--data', type=Path, help='default: the selected base model\'s data directory')
     p.add_argument('--out', type=Path)
     p.add_argument('--arm', choices=('S1', 'R2', 'U2', 'RG', 'UG4', 'RK', 'RT4', 'UP4', 'S1R64'), default='R2')
-    p.add_argument('--region', choices=('L1', 'L4', 'X4'), default='L1')
+    p.add_argument('--region', choices=('L1', 'L4', 'X4', 'H2', 'H4'), default='L1')
     p.add_argument('--lr', type=float, choices=EXTENDED_RATES, default=3e-5)
     p.add_argument('--out-root', type=Path, help='default: the selected base model\'s run directory')
     p.add_argument('--seed', type=int, default=20261019)

@@ -188,10 +188,20 @@ def test_tiny_model_has_three_to_one_hybrid_schedule_deep_enough_for_x4():
 def test_region_layer_types_are_declared_explicitly():
     from jevprobe.looped import REGION_LAYER_TYPES, REGIONS
     lin, full = 'linear_attention', 'full_attention'
-    assert REGIONS == {'L1': (12, 12), 'L4': (9, 12), 'X4': (11, 14)}
+    assert REGIONS == {'L1': (12, 12), 'L4': (9, 12), 'X4': (11, 14), 'H2': (5, 8), 'H4': (13, 16)}
     assert REGION_LAYER_TYPES['L1'] == [full]
     assert REGION_LAYER_TYPES['L4'] == [lin, lin, lin, full]
     assert REGION_LAYER_TYPES['X4'] == [lin, full, lin, lin]
+
+
+def test_hybrid_unit_regions_registered():
+    from jevprobe.looped import REGION_LAYER_TYPES, REGIONS
+    assert REGIONS['H2'] == (5, 8)
+    assert REGIONS['H4'] == (13, 16)
+    assert REGION_LAYER_TYPES['H2'] == REGION_LAYER_TYPES['L4']
+    assert REGION_LAYER_TYPES['H4'] == REGION_LAYER_TYPES['L4']
+    assert LoopConfig(region='H2').region == 'H2'
+    assert LoopConfig(region='H4').region == 'H4'
 
 
 def test_x4_straddles_two_units_and_places_adapters_like_l4():

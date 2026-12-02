@@ -8,7 +8,7 @@ from jevprobe.loop_training import RG_GATE_LEARNING_RATE
 
 report = importlib.import_module('scripts.loop_scale_report')
 
-SEEDS = (20261019, 20261020)
+SEEDS = (20261019, 20261020, 20261021)
 # correct out of 100 per depth: (depths 1-3, depths 4-6)
 CORRECT = {'B0': (50, 50), 'S1': (95, 60), 'RT4': (95, 70), 'RT8': (95, 75), 'UG4': (96, 72)}
 SPEC = {'S1': (1, False, False), 'RT4': (4, False, True), 'RT8': (4, False, True), 'UG4': (4, True, True)}

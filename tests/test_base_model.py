@@ -307,6 +307,27 @@ def test_base_checkpoint_weights_cover_the_text_model_after_prefix_mapping():
     assert expected <= mapped
 
 
+@pytest.mark.parametrize('region, span', [('H2', (4, 8)), ('H4', (12, 16))])
+def test_new_regions_are_one_hybrid_unit_on_jevk5(region, span):
+    """Config only (no weights): H2 (blocks 5 to 8) and H4 (blocks 13 to 16) are each one hybrid unit."""
+    import transformers
+    from jevprobe.hooks import find_text_decoder
+    repo, revision = base_model_identity('jevk5')
+    try:
+        config = transformers.AutoConfig.from_pretrained(repo, revision=revision, local_files_only=True)
+    except OSError:
+        pytest.skip(f'{repo} config not cached')
+    config = config.get_text_config()
+    with torch.device('meta'):
+        model = transformers.Qwen3_5ForCausalLM(config)
+        loop = LoopedDecision(model, (32, 33), loop_config('R2', region, checkpointing=False))
+    decoder = find_text_decoder(model)
+    assert len(decoder.layers) == 32 and decoder.config.hidden_size == 2560
+    assert list(decoder.config.layer_types[span[0]:span[1]]) == ['linear_attention'] * 3 + ['full_attention']
+    assert loop.adapter_names[0].startswith(f'layers.{span[0]}.')
+    assert loop.adapter_names[-1].startswith(f'layers.{span[1] - 1}.')
+
+
 @pytest.mark.parametrize('key, layers, hidden', [('jevk5-9b', 32, 4096), ('jevk5-2b', 24, 2048)])
 def test_scale_models_put_l4_on_one_hybrid_unit(key, layers, hidden):
     """Config only (no weights): L4 (blocks 9 to 12) is three Gated DeltaNet blocks then one attention block."""

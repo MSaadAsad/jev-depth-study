@@ -77,7 +77,7 @@ def main(argv=None):
                         '(default: --data, or the selected model\'s pilot data for the long-chain splits)')
     p.add_argument('--checkpoint', type=Path)
     p.add_argument('--arm', choices=('B0', 'B2', 'B4'), default='B0')
-    p.add_argument('--region', choices=('L1', 'L4', 'X4'), default='L1')
+    p.add_argument('--region', choices=('L1', 'L4', 'X4', 'H2', 'H4'), default='L1')
     p.add_argument('--applications', type=int, choices=range(1, 17), metavar='K',
                    help='loop applications at evaluation, any integer from 1 to 16')
     p.add_argument('--out', type=Path)
