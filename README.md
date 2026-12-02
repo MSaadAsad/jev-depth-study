@@ -4,7 +4,7 @@ A preliminary mechanistic-interpretability study of JevK5 v0.3, an open decision
 
 ## Part II: retrofitting a test-time loop (December 2026)
 
-We add a LoRA loop to JevK5 over blocks 9 to 12, which form exactly one Gated DeltaNet / attention hybrid unit. A per-channel gate starts at zero, so the retrofitted model starts out identical to JevK5. Every model is trained only on 1 to 3 hop questions and tested on 4 to 6 hops. Claims were fixed before each held-out test was opened. All results are on one model and one synthetic task family.
+We add a LoRA loop to JevK5 over blocks 9 to 12, which form exactly one Gated DeltaNet / attention hybrid unit. A per-channel gate starts at zero, so the retrofitted model starts out identical to JevK5. Every model is trained only on 1 to 3 hop questions and tested on 4 to 6 hops. Claims were fixed before each held-out test was opened. The main study is on JevK5 (4B); the recipe is then repeated unchanged on JevK5-2B, JevK5-9B and the untuned base Qwen3.5-4B. All results are on one synthetic task family.
 
 **The arms:**
 - **S1:** a one-pass LoRA fine-tune.
@@ -30,7 +30,22 @@ We add a LoRA loop to JevK5 over blocks 9 to 12, which form exactly one Gated De
 - **Reach is limited.** On longer chains, the gain stops at about two hops beyond training.
 - **Probing.** Deeper questions settle after more loops. The answer becomes linearly readable at layer 16 in every model. We found no linear chain-position code.
 
-Full summary: [reports/loop-pilot/PAPER-RESULTS.md](reports/loop-pilot/PAPER-RESULTS.md). Per-experiment reports are under [reports/loop-pilot/](reports/loop-pilot/). The code is `src/jevprobe/looped.py`, `loop_training.py` and `loop_runtime.py`, plus `scripts/train_loop.py`, `scripts/evaluate_loop.py` and the report scripts.
+**Replication across sizes and base models (held-out tests, 4 to 6 hops, 98.33%):**
+
+| Comparison | JevK5-2B | JevK5 (4B) | JevK5-9B |
+|---|---:|---:|---:|
+| Shared loop, 4 passes, minus one-pass fine-tune | +6.3 [+3.6, +8.9] | +5.0 / +5.8 | +3.7 [+1.5, +5.9] |
+| Shared loop, 8 passes, minus 4 passes | +2.3 [+1.0, +3.5] | +3.8 / +4.4 | +2.4 [+1.1, +3.8] |
+| UG4 minus one-pass | +0.7 [-1.9, +3.3] | +9.7 / +8.7 | +6.8 [+4.5, +9.1] |
+
+- **The shared loop and the extra-passes gain replicate at every size.** UG4 does not help at 2B, where it underfits even the training depths. The 9B one-pass baseline is no better than the 4B's, so size alone does not solve the deeper questions.
+- **The gain does not come from JevK5's reasoning training.** On the untuned base Qwen3.5-4B (dev split) the loop gains +6.3 pp against +5.3 on JevK5; the difference, +1.0 [-2.4, +4.4], is not detectable.
+
+**Negative and limiting results:**
+- **Longer chains, held-out:** on 48-entity chains the 8-pass loop minus one-pass is +3.8 [-0.4, +8.2] at 4 to 6 hops (pre-registered, not confirmed) and near chance for every model at 7 to 12 hops.
+- **General ability (JevBench public items):** fine-tuning on the task costs 3 to 5 points overall, but every loop model is at or above the one-pass fine-tune, so the cost comes from the fine-tuning, not the loop.
+
+Full summary: [reports/loop-pilot/PAPER-RESULTS.md](reports/loop-pilot/PAPER-RESULTS.md). Per-experiment reports are under [reports/loop-pilot/](reports/loop-pilot/). The code is `src/jevprobe/looped.py`, `loop_training.py` and `loop_runtime.py`, plus `scripts/train_loop.py`, `scripts/evaluate_loop.py`, the report scripts, and the pod scripts `scripts/run_loop_scale.sh` and `scripts/run_loop_base.sh`.
 
 ## Part I: completed follow-ups
 

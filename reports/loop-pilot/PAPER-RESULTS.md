@@ -1,6 +1,6 @@
-# Paper results summary (JevK5 loop retrofit, 4B)
+# Paper results summary (JevK5 loop retrofit, 2B to 9B)
 
-*Compiled 2026-12-01. Measured results only, with their status. Source reports are linked; the plan is `docs/superpowers/specs/2026-12-01-paper-plan-design.md`; the full log is `docs/PROGRESS.md`.*
+*Compiled 2026-12-01, updated 2026-12-02. Measured results only, with their status. Source reports are linked; the full log is `docs/PROGRESS.md`.*
 
 ## Setup in one paragraph
 
@@ -83,12 +83,45 @@ Learning rate 3e-4 for every arm, confirmed by a pre-registered check against 1e
 
   Every seed is negative. The misaligned loop also gains nothing from extra passes. Report: `region-alignment/`.
 
-## Pending at time of writing
+## Scale replication on JevK5-2B and JevK5-9B (pre-registered, held-out final split)
 
-- Running next:
-  - the final-long claims;
-  - the JevBench general-ability check;
-  - the same recipe on base Qwen3.5-4B.
+The same recipe, unchanged, on the 2B and 9B members of the JevK5 family (`alibiserikbay/JevK5-2B`, `alibiserikbay/JevK5-9B`). Both keep the 3:1 hybrid pattern, so blocks 9 to 12 are again exactly one unit. Learning rates were picked per model and arm on one seed (3e-4 against 1e-4); every arm chose 3e-4. Three seeds per model, depths 4 to 6, 98.33% intervals (Bonferroni over the three claims of each model).
 
-  All three are pre-registered in `docs/PROGRESS.md`.
-- **Not done:** a second task and a 9B replication.
+| Claim | JevK5-2B | JevK5 4B (final test 1 / 2) | JevK5-9B |
+|---|---:|---:|---:|
+| C1 RT K=4 minus S1 | +6.3 [+3.6, +8.9] | +5.0 / +5.8 | +3.7 [+1.5, +5.9] |
+| C2 UG4 minus S1 | +0.7 [-1.9, +3.3], not detected | +9.7 / +8.7 | +6.8 [+4.5, +9.1] |
+| C3 RT K=8 minus RT K=4 | +2.3 [+1.0, +3.5] | +3.8 / +4.4 | +2.4 [+1.1, +3.8] |
+
+| Accuracy, depths 4 to 6 (%) | B0 | S1 | RT K=4 | RT K=8 | UG4 |
+|---|---:|---:|---:|---:|---:|
+| JevK5-2B | 49.1 | 49.8 | 56.0 | 58.3 | 50.5 |
+| JevK5-9B | 51.0 | 61.0 | 64.8 | 67.2 | 67.8 |
+
+- The shared loop beats the one-pass fine-tune, and 8 passes beat 4, at every size.
+- UG4 fails to replicate at 2B, where it underfits even the trained depths (72.6% at depths 1 to 3 against S1's 80.8%).
+- The 9B one-pass baseline (61.0%) is no better than the 4B's (60.5%) on the same questions: size alone does not solve depths 4 to 6.
+- Reports: `scale-2b/`, `scale-9b/`.
+
+## Base Qwen3.5-4B without JevK5's training (dev, secondary, 3 seeds)
+
+The same recipe on the untuned base model, on the identical questions and batch order:
+
+| Comparison, depths 4 to 6 | Pooled (pp) [95%] |
+|---|---:|
+| Qwen RT K=4 minus Qwen S1 | +6.3 [+3.8, +8.7] |
+| JevK5 RT K=4 minus JevK5 S1 | +5.3 [+2.8, +7.7] |
+| Difference of the two gains | +1.0 [-2.4, +4.4], not detected |
+| Qwen UG4 minus Qwen S1 | +4.4 [+1.9, +6.9] |
+| Qwen RT K=8 minus Qwen RT K=4 | +1.7 [+0.4, +3.0] |
+
+JevK5's reasoning training raises the starting level (S1 63.2% against 59.0%) but not the size of the loop gain. A learning-rate check on Qwen also selected 3e-4 for every arm. Report: `base-qwen/`.
+
+## Negative and limiting results
+
+- **Longer chains, held-out (pre-registered, 3 seeds, 97.5%):** on 48-entity chains, RT K=8 minus S1 is +3.8 [-0.4, +8.2] at depths 4 to 6 (positive on every seed, but not confirmed) and -2.2 [-5.2, +0.8] at depths 7 to 12, where every arm is near chance. Report: `long-chains-final/`.
+- **General ability (JevBench, 231 public items, secondary):** all items, seed mean: untrained 87.0%, S1 82.0%, RT K=4 82.7%, UG4 83.5%, UP4 85.3%, S1R64 73.4%. Fine-tuning on the narrow task costs about 3 to 5 points (7 to 10 on the hard tier), but every loop arm is at or above S1 (RT K=4 minus S1 +0.7 [-1.0, +2.7]), so the loss comes from fine-tuning, not from looping. Report: `jevbench/`.
+
+## Not done
+
+- A second task family (not run, by decision on 2026-12-02).

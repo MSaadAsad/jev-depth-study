@@ -238,8 +238,8 @@ def test_completed_training_cli_does_not_load_weights(tmp_path, monkeypatch, cap
     atomic_torch(out / 'checkpoint.pt', {'schema': 1, 'kind': 'jevprobe-loop-training',
                                         'config': cfg, 'step': 2, 'total_updates': 2})
     (out / 'after.json').write_text('{}')
-    monkeypatch.setattr(train_loop, 'read_prepared', lambda path, split: (rows if split == 'train' else dev, manifest))
-    monkeypatch.setattr(train_loop, 'provenance', lambda *a: {'test': 1})
+    monkeypatch.setattr(train_loop, 'read_prepared', lambda path, split, **kw: (rows if split == 'train' else dev, manifest))
+    monkeypatch.setattr(train_loop, 'provenance', lambda *a, **kw: {'test': 1})
     monkeypatch.setattr(train_loop, 'load_loop', lambda *a, **kw: pytest.fail('loaded completed pretrained model'))
     train_loop.main(['--execute', '--device', 'cpu', '--dtype', 'float32', '--out', str(out)])
     assert 'already complete' in capsys.readouterr().out

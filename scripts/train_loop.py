@@ -7,18 +7,21 @@ from pathlib import Path
 import torch
 
 from jevprobe.loop_analysis import EXTENDED_RATES
-from jevprobe.loop_runtime import load_loop, loop_config, provenance, read_prepared
+from jevprobe.loop_runtime import (BASE_MODELS, DEFAULT_BASE_MODEL, base_model_entry, describe_base_model,
+                                   load_loop, loop_config, provenance, read_prepared)
 from jevprobe.loop_training import RG_GATE_LEARNING_RATE, TrainSettings, fit, read_checkpoint, training_config
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--data', type=Path, default=Path('data/loop-pilot'))
+    p.add_argument('--base-model', choices=tuple(BASE_MODELS), default=DEFAULT_BASE_MODEL,
+                   help='checkpoint to retrofit; data, provenance and weights must all belong to it')
+    p.add_argument('--data', type=Path, help='default: the selected base model\'s data directory')
     p.add_argument('--out', type=Path)
     p.add_argument('--arm', choices=('S1', 'R2', 'U2', 'RG', 'UG4', 'RK', 'RT4', 'UP4', 'S1R64'), default='R2')
     p.add_argument('--region', choices=('L1', 'L4', 'X4'), default='L1')
     p.add_argument('--lr', type=float, choices=EXTENDED_RATES, default=3e-5)
-    p.add_argument('--out-root', type=Path, default=Path('runs/loop-pilot'))
+    p.add_argument('--out-root', type=Path, help='default: the selected base model\'s run directory')
     p.add_argument('--seed', type=int, default=20261019)
     p.add_argument('--epochs', type=int, default=2)
     p.add_argument('--microbatch', type=int, default=1)
@@ -31,6 +34,8 @@ def main(argv=None):
     p.add_argument('--matrix', action='store_true', help='print all pilot configurations (12, or 16 with --followup); never launch them')
     p.add_argument('--followup', action='store_true', help='with --matrix: print the S1/RG extended-grid follow-up')
     args = p.parse_args(argv)
+    entry = base_model_entry(args.base_model)
+    args.data, args.out_root = args.data or entry.data, args.out_root or entry.runs
     if args.matrix:
         if args.execute:
             p.error('--matrix only prints configurations; launch each arm explicitly')
@@ -56,14 +61,15 @@ def main(argv=None):
         p.error('--stop-after-updates must be positive')
     out = args.out or args.out_root / f'{args.arm}-{args.region}-lr{args.lr:g}-seed{args.seed}'
     if not args.execute:
-        print(json.dumps({'action': 'plan only; no datasets or weights loaded', 'out': str(out),
-                          'loop': asdict(config), 'training': asdict(settings)}, indent=2))
+        print(json.dumps({'action': 'plan only; no datasets or weights loaded',
+                          'base_model': describe_base_model(args.base_model), 'data': str(args.data),
+                          'out': str(out), 'loop': asdict(config), 'training': asdict(settings)}, indent=2))
         return
-    train, manifest = read_prepared(args.data, 'train')
-    dev, dev_manifest = read_prepared(args.data, 'dev')
+    train, manifest = read_prepared(args.data, 'train', base_model=args.base_model)
+    dev, dev_manifest = read_prepared(args.data, 'dev', base_model=args.base_model)
     assert dev_manifest == manifest
     device = 'cuda:0' if args.device == 'cuda' else args.device
-    recorded = provenance(manifest)
+    recorded = provenance(manifest, base_model=args.base_model)
     expected = training_config(config, manifest['option_ids'], train, dev, settings,
                                recorded, torch.device(device), getattr(torch, args.dtype))
     if (out / 'checkpoint.pt').exists():
@@ -73,7 +79,8 @@ def main(argv=None):
         if saved['step'] == saved['total_updates'] and (out / 'after.json').exists():
             print('Training already complete; no weights loaded.')
             return
-    model = load_loop(config, manifest['option_ids'], device=device, dtype=args.dtype, seed=args.seed)
+    model = load_loop(config, manifest['option_ids'], device=device, dtype=args.dtype, seed=args.seed,
+                      base_model=args.base_model)
     result = fit(model, train, dev, out, settings, provenance=recorded,
                  stop_after_updates=args.stop_after_updates)
     print(json.dumps(result))

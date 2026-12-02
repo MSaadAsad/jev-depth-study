@@ -52,7 +52,7 @@ def world(tmp_path):
 
 def run(monkeypatch, world, *extra, split='dev-long', k='3', out='out', data=None, saved=None):
     monkeypatch.setattr(ev, 'read_checkpoint', lambda path: saved or world['saved'])
-    monkeypatch.setattr(ev, 'load_loop', lambda config, ids, device, dtype: LoopedDecision(tiny(), (10, 11), config))
+    monkeypatch.setattr(ev, 'load_loop', lambda config, ids, device, dtype, **kw: LoopedDecision(tiny(), (10, 11), config))
     args = ['--execute', '--data', str(data or world['tmp'] / 'long'), '--split', split, '--checkpoint',
             str(world['ckpt']), '--applications', k, '--out', str(world['tmp'] / out), '--device', 'cpu',
             '--dtype', 'float32', '--microbatch', '2', '--identity-data', str(world['tmp'] / 'pilot'), *extra]
@@ -129,7 +129,7 @@ def test_final_long_needs_allow_final_and_a_finished_run(monkeypatch, world):
 
 def test_pilot_splits_still_use_their_own_manifest_as_identity(monkeypatch, world):
     monkeypatch.setattr(ev, 'read_checkpoint', lambda path: world['saved'])
-    monkeypatch.setattr(ev, 'load_loop', lambda config, ids, device, dtype: LoopedDecision(tiny(), (10, 11), config))
+    monkeypatch.setattr(ev, 'load_loop', lambda config, ids, device, dtype, **kw: LoopedDecision(tiny(), (10, 11), config))
     ev.main(['--execute', '--data', str(world['tmp'] / 'pilot'), '--split', 'dev', '--checkpoint', str(world['ckpt']),
              '--applications', '2', '--out', str(world['tmp'] / 'pilot-out'), '--device', 'cpu', '--dtype', 'float32'])
     result = json.loads((world['tmp'] / 'pilot-out' / 'evaluation.json').read_text())
